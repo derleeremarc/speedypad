@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einstellungen für den Futterautomaten -->
+<configuration>
+  <appSettings>
+    <add key="Fuetterungszeit" value="06:30" />
+    <add key="Portion" value="45" unit="g" />
+    <add key="Nachschlag" value="false" />
+  </appSettings>
+  <cats>
+    <cat name="Speedy" color="black" eyes="amber">
+      <favorite>Thunfisch &amp; Lachs</favorite>
+      <naps per-day="14" />
+    </cat>
+  </cats>
+  <logging level="Warning" path="C:\Logs\futter.log" />
+</configuration>

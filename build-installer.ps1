@@ -1,0 +1,57 @@
+﻿# Baut SpeedyPad (Release) und den Windows-Installer nach dist\
+# Fehler von cargo/ISCC werden über $LASTEXITCODE geprüft (PowerShell 5.1 hält
+# Statusausgaben auf stderr sonst für Fehler)
+$ErrorActionPreference = "Continue"
+Set-Location $PSScriptRoot
+$env:Path += ";$env:USERPROFILE\.cargo\bin"
+
+$version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+Write-Host "SpeedyPad $version - Tests ..."
+cargo test --release
+if ($LASTEXITCODE -ne 0) { throw "Tests fehlgeschlagen" }
+Write-Host "Release-Build ..."
+cargo build --release
+if ($LASTEXITCODE -ne 0) { throw "cargo build fehlgeschlagen" }
+Write-Host "Vorschaubild-Erweiterung bauen ..."
+Push-Location thumbs
+cargo build --release
+$rc = $LASTEXITCODE
+Pop-Location
+if ($rc -ne 0) { throw "Build der Vorschaubild-DLL fehlgeschlagen" }
+
+$iscc = @(
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 nicht gefunden (winget install JRSoftware.InnoSetup)" }
+
+& $iscc "/DAppVersion=$version" installer\SpeedyPad.iss
+if ($LASTEXITCODE -ne 0) { throw "Installer-Build fehlgeschlagen" }
+Write-Host "Fertig: dist\SpeedyPad-Setup-$version.exe"
+
+# Website: neuesten Installer nach public\download legen und Download-Angaben nachführen
+$web = Join-Path $PSScriptRoot "website\public"
+if (Test-Path $web) {
+    $setup = Join-Path $PSScriptRoot "dist\SpeedyPad-Setup-$version.exe"
+    $dl = Join-Path $web "download"
+    New-Item -ItemType Directory -Force $dl | Out-Null
+    Get-ChildItem $dl -Filter "SpeedyPad-Setup-*.exe" | Remove-Item -Force
+    Copy-Item $setup $dl
+    $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+    $mb = [math]::Round((Get-Item $setup).Length / 1MB, 1)
+    $mbDe = $mb.ToString("0.0", [Globalization.CultureInfo]::InvariantCulture).Replace(".", ",")
+    $mbEn = $mb.ToString("0.0", [Globalization.CultureInfo]::InvariantCulture)
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    foreach ($seite in @(@{ Datei = "index.html"; Groesse = "Gr$([char]0xF6)sse"; MB = $mbDe }, @{ Datei = "en\index.html"; Groesse = "Size"; MB = $mbEn })) {
+        $f = Join-Path $web $seite.Datei
+        if (-not (Test-Path $f)) { continue }
+        $html = [IO.File]::ReadAllText($f, $utf8)
+        $html = [regex]::Replace($html, 'SpeedyPad-Setup-[0-9.]+\.exe', "SpeedyPad-Setup-$version.exe")
+        $html = [regex]::Replace($html, '(<li><span>Version</span><span>)[^<]*(</span></li>)', "`${1}$version`${2}")
+        $html = [regex]::Replace($html, "(<li><span>$($seite.Groesse)</span><span>)[^<]*(</span></li>)", "`${1}$($seite.MB) MB`${2}")
+        $html = [regex]::Replace($html, '(<details class="hash">.*?<code>Get-FileHash</code>.*?<code>)[0-9a-f]{64}(</code>)', "`${1}$hash`${2}", 'Singleline')
+        [IO.File]::WriteAllText($f, $html, $utf8)
+    }
+    Write-Host "Website: download\SpeedyPad-Setup-$version.exe ($mbEn MB, SHA-256 $hash)"
+}

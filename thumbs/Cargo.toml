@@ -1,0 +1,38 @@
+[package]
+name = "speedypad-thumbs"
+version = "1.0.0"
+edition = "2021"
+description = "SpeedyPad – Vorschaubilder für Textdateien im Windows-Explorer"
+publish = false
+
+# Explorer lädt diese DLL als „Thumbnail Provider“ (COM-Server).
+[lib]
+name = "speedypad_thumbs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ab_glyph = "0.2"
+encoding_rs = "0.8"
+serde = { version = "1", features = ["derive"] }
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# eigenes Projekt, unabhängig vom Haupt-Workspace
+[workspace]

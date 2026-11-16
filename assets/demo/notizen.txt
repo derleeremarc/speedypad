@@ -1,0 +1,6 @@
+Einkaufsliste
+=============
+- Milch
+- Brot
+- Thunfisch (für Speedy, nicht für uns)
+- Kaffee
