@@ -989,10 +989,10 @@ impl App {
             _ => 0,
         };
         if which == "find" {
+            // gleicher Weg wie Strg+H (inkl. Fokus auf das Suchfeld)
+            self.open_find(true);
             self.find.query = "robocopy".into();
             self.find.replacement = "xcopy".into();
-            self.find.open = true;
-            self.find.replace = true;
             self.find_next(true, ctx);
         }
         if which == "txt" {

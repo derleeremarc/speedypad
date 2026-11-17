@@ -765,13 +765,11 @@ impl App {
                     let r = ui.add(egui::TextEdit::singleline(&mut self.find.query).hint_text(t("Suchen", "Find")).desired_width(field_w).id(Id::unique("find_q")));
                     if self.find.focus {
                         r.request_focus();
-                        ctx.memory_mut(|m| {
-                            if let Some(mut st) = egui::text_edit::TextEditState::load(&ctx, r.id) {
-                                st.cursor.set_char_range(Some(CCursorRange::select_all_str(&self.find.query)));
-                                st.store(&ctx, r.id);
-                            }
-                            let _ = m;
-                        });
+                        // Suchbegriff markieren, damit Lostippen ihn ersetzt.
+                        // Nicht innerhalb von ctx.memory_mut(): load/store sperren den Kontext selbst (Deadlock).
+                        let mut st = egui::text_edit::TextEditState::load(&ctx, r.id).unwrap_or_default();
+                        st.cursor.set_char_range(Some(CCursorRange::select_all_str(&self.find.query)));
+                        st.store(&ctx, r.id);
                         self.find.focus = false;
                     }
                     if r.changed() {
