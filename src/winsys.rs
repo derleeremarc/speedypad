@@ -83,7 +83,12 @@ mod imp {
             unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
             let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
             let owner = unsafe { GetWindow(hwnd, GW_OWNER) }.unwrap_or_default();
-            if pid == std::process::id() && visible && owner.is_invalid() {
+            // winit legt ein (als sichtbar gemeldetes) Hilfsfenster „Winit Thread Event Target“ an –
+            // nur das echte Hauptfenster mit Titelleiste und Titel nehmen.
+            let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+            let has_caption = style & WS_CAPTION.0 == WS_CAPTION.0;
+            let has_title = unsafe { GetWindowTextLengthW(hwnd) } > 0;
+            if pid == std::process::id() && visible && owner.is_invalid() && has_caption && has_title {
                 unsafe { *(lp.0 as *mut HWND) = hwnd };
                 return BOOL(0);
             }

@@ -1,6 +1,6 @@
 [package]
 name = "speedypad"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "SpeedyPad – schneller, schlanker Texteditor"
 authors = ["SpeedyPad"]
