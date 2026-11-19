@@ -1075,7 +1075,8 @@ impl App {
             let out = te.show(ui);
             if *scroll_to_cursor {
                 *scroll_to_cursor = false;
-                if let Some(r) = out.cursor_range {
+                // Nicht out.cursor_range: das ist None, solange der Fokus im Suchfeld liegt.
+                if let Some(r) = out.state.cursor.char_range() {
                     let rect = out.galley.pos_from_cursor(r.primary).translate(out.galley_pos.to_vec2());
                     ui.scroll_to_rect(rect.expand2(vec2(40.0, 30.0)), Some(Align::Center));
                 }
