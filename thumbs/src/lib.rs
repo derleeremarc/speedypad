@@ -12,6 +12,7 @@ pub mod syntax;
 #[path = "../../src/textfile.rs"]
 pub mod textfile;
 pub mod render;
+pub mod menu;
 
 use std::ffi::c_void;
 use std::sync::Mutex;
@@ -104,14 +105,20 @@ impl IThumbnailProvider_Impl for ThumbnailProvider_Impl {
 }
 
 #[implement(IClassFactory)]
-struct ClassFactory;
+struct ClassFactory {
+    menu: bool,
+}
 
 impl IClassFactory_Impl for ClassFactory_Impl {
     fn CreateInstance(&self, punkouter: Ref<IUnknown>, riid: *const GUID, ppvobject: *mut *mut c_void) -> windows_core::Result<()> {
         if !punkouter.is_null() {
             return Err(CLASS_E_NOAGGREGATION.into());
         }
-        let obj: IUnknown = ThumbnailProvider { data: Mutex::new((Vec::new(), String::new())) }.into();
+        let obj: IUnknown = if self.menu {
+            menu::create().cast()?
+        } else {
+            ThumbnailProvider { data: Mutex::new((Vec::new(), String::new())) }.into()
+        };
         unsafe { obj.query(riid, ppvobject).ok() }
     }
 
@@ -126,10 +133,12 @@ unsafe extern "system" fn DllGetClassObject(rclsid: *const GUID, riid: *const GU
         return E_POINTER;
     }
     *ppv = std::ptr::null_mut();
-    if *rclsid != CLSID_SPEEDYPAD_THUMBS {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
-    let factory: IClassFactory = ClassFactory.into();
+    let menu = match *rclsid {
+        CLSID_SPEEDYPAD_THUMBS => false,
+        menu::CLSID_SPEEDYPAD_MENU => true,
+        _ => return CLASS_E_CLASSNOTAVAILABLE,
+    };
+    let factory: IClassFactory = ClassFactory { menu }.into();
     factory.query(riid, ppv)
 }
 

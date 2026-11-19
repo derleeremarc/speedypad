@@ -19,6 +19,40 @@ $rc = $LASTEXITCODE
 Pop-Location
 if ($rc -ne 0) { throw "Build der Vorschaubild-DLL fehlgeschlagen" }
 
+# Sparse Package für das neue Windows-11-Kontextmenü (ohne Programmdateien)
+Write-Host "Kontextmenü-Paket bauen ..."
+$makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $makeappx) { throw "makeappx.exe nicht gefunden (Windows SDK installieren)" }
+$stage = Join-Path $PSScriptRoot "target\sparse"
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item installer\sparse\*.png $stage
+$manifest = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "installer\sparse\AppxManifest.xml")).Replace("@VERSION@", "$version.0")
+[IO.File]::WriteAllText((Join-Path $stage "AppxManifest.xml"), $manifest, (New-Object System.Text.UTF8Encoding($false)))
+$msix = Join-Path $PSScriptRoot "target\SpeedyPad-ContextMenu.msix"
+& $makeappx pack /o /nv /d $stage /p $msix | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makeappx fehlgeschlagen" }
+
+# Signieren mit Wegwerf-Zertifikat: Windows installiert Pakete mit App-Eintrag nur signiert.
+# Der private Schlüssel existiert nur während dieses Builds – mit ihm lässt sich danach
+# nichts anderes signieren, dem Zielrechner vertrauen. Ausgeliefert wird nur das .cer.
+$signtool = Join-Path (Split-Path $makeappx) "signtool.exe"
+$cert = New-SelfSignedCertificate -Type Custom -Subject "CN=SpeedyPad" -FriendlyName "SpeedyPad Context Menu" `
+    -KeyUsage DigitalSignature -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My `
+    -NotAfter (Get-Date).AddYears(30) -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+$pfx = Join-Path $stage "sign.pfx"
+$pw = [Convert]::ToBase64String((1..24 | ForEach-Object { [byte](Get-Random -Maximum 256) }))
+try {
+    Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
+    Export-Certificate -Cert $cert -FilePath (Join-Path $PSScriptRoot "target\SpeedyPad-ContextMenu.cer") | Out-Null
+    & $signtool sign /q /fd SHA256 /f $pfx /p $pw $msix
+    if ($LASTEXITCODE -ne 0) { throw "Signieren des Kontextmenü-Pakets fehlgeschlagen" }
+} finally {
+    Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+    Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey -ErrorAction SilentlyContinue
+}
+
 $iscc = @(
     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",

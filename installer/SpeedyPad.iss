@@ -71,6 +71,9 @@ Source: "..\target\release\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 ; Explorer hält die DLL ggf. geladen -> Ersetzen beim Neustart
 Source: "..\thumbs\target\release\speedypad_thumbs.dll"; DestDir: "{app}"; Flags: ignoreversion restartreplace uninsrestartdelete
 Source: "..\assets\text-document.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Neues Kontextmenü von Windows 11 (Sparse Package, siehe installer\sparse)
+Source: "..\target\SpeedyPad-ContextMenu.msix"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\SpeedyPad-ContextMenu.cer"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -152,6 +155,66 @@ Filename: "{app}\{#AppExe}"; Parameters: "--set-default"; Description: "{cm:SetD
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchNow}"; Flags: postinstall nowait skipifsilent
 
 [Code]
+const
+  MenuPackage = 'SpeedyPad.ContextMenu';
+
+function PowerShell(Script: String; AsOriginalUser: Boolean): Boolean;
+var
+  Params: String;
+  Rc: Integer;
+begin
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"';
+  if AsOriginalUser then
+    Result := ExecAsOriginalUser('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Rc)
+  else
+    Result := Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  Result := Result and (Rc = 0);
+  Log('PowerShell (' + IntToStr(Rc) + '): ' + Script);
+end;
+
+{ Windows 11 (Build 22000+): „Edit with SpeedyPad“ auch im neuen Kontextmenü.
+  Das Paketzertifikat muss im Computer-Zertifikatspeicher liegen – daher nur mit Adminrechten. }
+procedure RegisterModernMenu;
+begin
+  PowerShell('Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Subject -eq ''CN=SpeedyPad'' } | Remove-Item; ' +
+    'Import-Certificate -FilePath ''' + ExpandConstant('{app}\SpeedyPad-ContextMenu.cer') + ''' -CertStoreLocation Cert:\LocalMachine\TrustedPeople', False);
+  PowerShell('Get-AppxPackage ' + MenuPackage + ' | Remove-AppxPackage; ' +
+    'Add-AppxPackage -Path ''' + ExpandConstant('{app}\SpeedyPad-ContextMenu.msix') + ''' -ExternalLocation ''' + ExpandConstant('{app}') + '''', True);
+end;
+
+procedure UnregisterModernMenu(AllUsers: Boolean);
+begin
+  if AllUsers then
+    PowerShell('Get-AppxPackage -AllUsers ' + MenuPackage + ' | Remove-AppxPackage -AllUsers', False)
+  else
+    PowerShell('Get-AppxPackage ' + MenuPackage + ' | Remove-AppxPackage', True);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and (GetWindowsVersion >= $0A0055F0) then
+  begin
+    if WizardIsTaskSelected('contextmenu') and IsAdminInstallMode then
+      RegisterModernMenu
+    else
+      UnregisterModernMenu(False);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usUninstall) and (GetWindowsVersion >= $0A0055F0) then
+  begin
+    if IsAdminInstallMode then
+    begin
+      UnregisterModernMenu(True);
+      PowerShell('Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Subject -eq ''CN=SpeedyPad'' } | Remove-Item', False);
+    end
+    else
+      UnregisterModernMenu(False);
+  end;
+end;
+
 function NoOtherThumbnailProvider(Ext: String): Boolean;
 var
   Existing: String;
