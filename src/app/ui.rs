@@ -85,6 +85,7 @@ const IC_REDO: &str = "\u{E7A6}";
 const IC_SEARCH: &str = "\u{E721}";
 const IC_REPLACE: &str = "\u{E8AB}";
 const IC_GOTO: &str = "\u{E8FD}";
+const IC_RUN: &str = "\u{E768}";
 const IC_WRAP: &str = "\u{E751}";
 const IC_CLOSE: &str = "\u{E711}";
 const IC_ADD: &str = "\u{E710}";
@@ -375,6 +376,9 @@ impl App {
         if k(cmd, Key::D) {
             self.duplicate_line();
         }
+        if k(Modifiers::NONE, Key::F5) {
+            self.run_script(ctx);
+        }
         if k(Modifiers::ALT, Key::Z) {
             self.s.wrap = !self.s.wrap;
         }
@@ -462,6 +466,14 @@ impl App {
                 }
                 if icon_btn(ui, IC_GOTO, t("Gehe zu Zeile (Strg+G)", "Go to line (Ctrl+G)")).clicked() {
                     self.goto = Some(String::new());
+                }
+                if self.runnable().is_some() {
+                    vsep(ui);
+                    let b = Button::new(il(IC_RUN, if narrow { "" } else { t("Ausführen", "Run") })).min_size(vec2(32.0, 30.0));
+                    let tip = t("Speichern und in einem neuen Konsolenfenster ausführen (F5)", "Save and run in a new console window (F5)");
+                    if ui.add(b).on_hover_text(tip).clicked() {
+                        self.run_script(&ctx);
+                    }
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let wrap = self.s.wrap;

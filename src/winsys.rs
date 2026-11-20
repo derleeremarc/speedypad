@@ -72,6 +72,28 @@ mod imp {
         shell("open", "notepad.exe", Some(&format!("/p \"{}\"", p.display())), SW_HIDE)
     }
 
+    /// Skript in einem neuen Konsolenfenster im Ordner der Datei starten; das Fenster bleibt
+    /// danach offen, damit die Ausgabe lesbar ist.
+    pub fn run_script(p: &std::path::Path) -> std::io::Result<()> {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        let ps1 = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ps1"));
+        let mut cmd = if ps1 {
+            let mut c = std::process::Command::new("powershell.exe");
+            c.args(["-NoExit", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(p);
+            c
+        } else {
+            // cmd entfernt bei /k das äusserste Anführungszeichenpaar – daher doppelt
+            let mut c = std::process::Command::new("cmd.exe");
+            c.raw_arg(format!("/k \"\"{}\"\"", p.display()));
+            c
+        };
+        if let Some(dir) = p.parent() {
+            cmd.current_dir(dir);
+        }
+        cmd.creation_flags(CREATE_NEW_CONSOLE).spawn().map(|_| ())
+    }
+
     /// Hauptfenster dieses Prozesses nach vorne holen (auch aus minimiertem Zustand).
     pub fn bring_to_front() {
         use windows::core::BOOL;
@@ -129,8 +151,34 @@ mod imp_other {
     pub fn print_file(_: &std::path::Path) -> bool {
         false
     }
+    pub fn run_script(_: &std::path::Path) -> std::io::Result<()> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
     pub fn bring_to_front() {}
     pub fn allow_foreground(_: u32) {}
 }
 #[cfg(not(windows))]
 pub use imp_other::*;
+
+#[cfg(all(test, windows))]
+mod tests {
+    /// Startet echte Konsolenfenster – nur von Hand: cargo test --release -- --ignored
+    #[test]
+    #[ignore]
+    fn run_script_with_spaces() {
+        let dir = std::env::temp_dir().join("SpeedyPad Test Ordner (1)");
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, body) in [
+            ("mein skript.bat", "@echo off\r\necho ok> \"%~dp0bat.out\"\r\nexit\r\n"),
+            ("mein skript.ps1", "Set-Content -Path (Join-Path $PSScriptRoot 'ps1.out') -Value ok; Stop-Process -Id $PID\r\n"),
+        ] {
+            let p = dir.join(name);
+            std::fs::write(&p, body).unwrap();
+            super::run_script(&p).unwrap();
+        }
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        assert!(dir.join("bat.out").exists(), "bat nicht ausgeführt");
+        assert!(dir.join("ps1.out").exists(), "ps1 nicht ausgeführt");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

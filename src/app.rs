@@ -947,6 +947,26 @@ impl App {
         }
     }
 
+    /// Pfad des aktiven Tabs, falls es ein ausführbares Skript ist (.bat/.cmd/.ps1).
+    pub fn runnable(&self) -> Option<PathBuf> {
+        let p = self.tabs[self.active].path.as_ref()?;
+        let ext = p.extension()?.to_string_lossy().to_ascii_lowercase();
+        matches!(ext.as_str(), "bat" | "cmd" | "ps1").then(|| p.clone())
+    }
+
+    /// Skript speichern und in einem eigenen Konsolenfenster ausführen (bleibt danach offen).
+    pub fn run_script(&mut self, ctx: &egui::Context) {
+        let Some(path) = self.runnable() else { return };
+        if self.tabs[self.active].dirty && !self.save(self.active, false) {
+            return;
+        }
+        if let Err(e) = winsys::run_script(&path) {
+            self.error = Some(format!("{}\n{e}", t("Das Skript konnte nicht gestartet werden.", "The script could not be started.")));
+        } else {
+            self.set_status(t("Skript in neuem Fenster gestartet", "Script started in a new window"), ctx);
+        }
+    }
+
     fn sync(&mut self, ctx: &egui::Context) {
         if self.s != self.s_saved && !self.demo {
             settings::save(&self.s);

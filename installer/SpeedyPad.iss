@@ -115,7 +115,8 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{#ThumbClsid}\InprocServer32"; ValueT
 #emit ThumbExt(".yaml")
 #emit ThumbExt(".sql")
 
-; „Öffnen mit“ – inkl. Skripte, die als Standard aber weiter ausgeführt werden sollen
+; „Öffnen mit“ – bewusst ohne Skripte (.bat/.cmd/.ps1): ein neuer Eintrag dort lässt Windows
+; beim Doppelklick nachfragen statt auszuführen. Bearbeiten geht über das Kontextmenü.
 #define OpenWith(E) 'Root: HKA; Subkey: "Software\Classes\' + E + '\OpenWithProgids"; ValueType: string; ValueName: "' + ProgId + '"; ValueData: ""; Flags: uninsdeletevalue'
 #emit OpenWith(".txt")
 #emit OpenWith(".log")
@@ -126,9 +127,11 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{#ThumbClsid}\InprocServer32"; ValueT
 #emit OpenWith(".ini")
 #emit OpenWith(".cfg")
 #emit OpenWith(".md")
-#emit OpenWith(".bat")
-#emit OpenWith(".cmd")
-#emit OpenWith(".ps1")
+; Einträge älterer Versionen bei Updates entfernen
+#define NoOpenWith(E) 'Root: HKA; Subkey: "Software\Classes\' + E + '\OpenWithProgids"; ValueType: none; ValueName: "' + ProgId + '"; Flags: deletevalue'
+#emit NoOpenWith(".bat")
+#emit NoOpenWith(".cmd")
+#emit NoOpenWith(".ps1")
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 
