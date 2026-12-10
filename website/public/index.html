@@ -62,6 +62,7 @@
       <p class="lead">Notizen, Logdateien, CSV-Listen, XML-Konfigurationen, Batch-Skripte: SpeedyPad öffnet sie im Nu, jede in ihrem eigenen Tab. Und die Tabs bleiben – auch ungespeicherte sind beim nächsten Start wieder da. Benannt nach einem Kater, der <a href="#speedy">auch nie etwas schliesst</a>.</p>
       <div class="actions">
         <a class="btn btn-accent" href="#download"><span class="mi" aria-hidden="true">desktop_windows</span>Für Windows</a>
+        <a class="btn btn-ghost" href="#mac-linux"><span class="mi" aria-hidden="true">laptop_mac</span>Mac &amp; Linux (Beta)</a>
         <a class="btn btn-ghost" href="#funktionen"><span class="mi" aria-hidden="true">list</span>Funktionen</a>
       </div>
       <ul class="pills">
@@ -178,6 +179,40 @@
   </div>
 </section>
 
+<section id="mac-linux" class="platform" aria-labelledby="ml-title">
+  <div class="wrap">
+    <div class="ph"><span class="mi" aria-hidden="true">laptop_mac</span><h2 id="ml-title">Mac und Linux</h2><span class="badge test">Beta</span></div>
+    <p class="sub">Neu und noch im Test: SpeedyPad für macOS und Linux – mit denselben Tabs, die bleiben, Suchen &amp; Ersetzen und Hervorhebung. Rückmeldungen sind willkommen!</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start">
+      <div class="panel" style="margin:0">
+        <h3><span class="mi" aria-hidden="true">laptop_mac</span> macOS</h3>
+        <a class="btn btn-accent" href="/download/SpeedyPad-1.0.5.dmg" download><span class="mi" aria-hidden="true">download</span>SpeedyPad-1.0.5.dmg</a>
+        <ul class="facts">
+          <li><span>Version</span><span>1.0.5 (Beta)</span></li>
+          <li><span>System</span><span>macOS 11 oder neuer, Apple Silicon und Intel</span></li>
+          <li><span>Kürzel</span><span>mit ⌘ (⌘S, ⌘F …)</span></li>
+          <li><span>Grösse</span><span>10,9 MB</span></li>
+        </ul>
+        <details class="hash"><summary>Prüfsumme (SHA-256)</summary><p>Damit kannst du prüfen, ob der Download unverändert ist (Terminal: <code>shasum -a 256</code>).</p><code style="display:block;margin-top:6px">SpeedyPad-1.0.5.dmg:<br>cd4651e08775b828bde2c829afd546ff07f17626f11840c20d3fdd73214610b5</code></details>
+        <ol class="steps" style="margin-top:14px"><li>DMG herunterladen und öffnen, SpeedyPad in den Ordner «Programme» ziehen und von dort starten.</li><li>Als Standard für Textdateien: Rechtsklick auf eine Datei → «Informationen» → «Öffnen mit» → SpeedyPad → «Alle ändern».</li></ol>
+      </div>
+      <div class="panel" style="margin:0">
+        <h3><span class="mi" aria-hidden="true">terminal</span> Linux</h3>
+        <a class="btn btn-accent" href="/download/speedypad_1.0.5_amd64.deb" download><span class="mi" aria-hidden="true">download</span>speedypad_1.0.5_amd64.deb</a>
+        <a class="btn btn-ghost" style="margin-top:8px" href="/download/SpeedyPad-1.0.5-x86_64.AppImage" download><span class="mi" aria-hidden="true">download</span>SpeedyPad-1.0.5-x86_64.AppImage</a>
+        <ul class="facts">
+          <li><span>Version</span><span>1.0.5 (Beta)</span></li>
+          <li><span>System</span><span>64-Bit (x86_64), z. B. Ubuntu 22.04 oder neuer</span></li>
+          
+          <li><span>Grösse</span><span>.deb 5,6 MB, AppImage 7,5 MB</span></li>
+        </ul>
+        <details class="hash"><summary>Prüfsumme (SHA-256)</summary><p>Damit kannst du prüfen, ob der Download unverändert ist (Terminal: <code>sha256sum</code>).</p><code style="display:block;margin-top:6px">speedypad_1.0.5_amd64.deb:<br>fa6492fda010a18f926cf465b69908e59eef84d00ea3daa26a247f71a9663d23</code><code style="display:block;margin-top:6px">SpeedyPad-1.0.5-x86_64.AppImage:<br>bc2e5f803420c4e59597c7e6452598149ba53fdd48fd0869a9452b9bd2e95216</code></details>
+        <ol class="steps" style="margin-top:14px"><li>Ubuntu, Debian, Mint: .deb herunterladen und mit <code>sudo apt install ./speedypad_1.0.5_amd64.deb</code> installieren – oder das AppImage ausführbar machen und starten.</li><li>Als Standard für Textdateien: im Menü «Als Standard-Editor festlegen».</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sibling-band" aria-label="Weitere Speedy-Apps">
   <div class="wrap siblings">
     <div class="sibling" style="--sib:#c62828">
@@ -185,7 +220,7 @@
       <div>
         <p class="kicker">Auch nach Speedy benannt</p>
         <h3>SpeedyPDF</h3>
-        <p>Der schnelle, schlanke PDF-Editor: markieren, beschriften, Seiten sortieren und PDFs zusammenfügen. Für Windows und Android.</p>
+        <p>Der schnelle, schlanke PDF-Editor: markieren, beschriften, Seiten sortieren und PDFs zusammenfügen. Für Windows, Mac, Linux und Android.</p>
       </div>
       <a class="btn btn-sib" href="https://speedypdf.sabineundmarc.ch/">Zu SpeedyPDF<span class="mi" aria-hidden="true">arrow_forward</span></a>
     </div>
@@ -194,7 +229,7 @@
       <div>
         <p class="kicker">Auch nach Speedy benannt</p>
         <h3>SpeedyCapture</h3>
-        <p>Bildschirmaufnahmen mit Editor: Druck-Taste, Bereich aufziehen, Pfeile und Text einzeichnen, Vertrauliches weichzeichnen. Für Windows.</p>
+        <p>Bildschirmaufnahmen mit Editor: Druck-Taste, Bereich aufziehen, Pfeile und Text einzeichnen, Vertrauliches weichzeichnen. Für Windows, Mac und Linux.</p>
       </div>
       <a class="btn btn-sib" href="https://speedycapture.sabineundmarc.ch/">Zu SpeedyCapture<span class="mi" aria-hidden="true">arrow_forward</span></a>
     </div>

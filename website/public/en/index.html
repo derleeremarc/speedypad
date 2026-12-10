@@ -54,6 +54,7 @@
       <p class="lead">Notes, log files, CSV lists, XML configs, batch scripts: SpeedyPad opens them instantly, each in its own tab. And the tabs stay – even unsaved ones are back the next time you start it. Named after a cat who <a href="#speedy">never closes anything either</a>.</p>
       <div class="actions">
         <a class="btn btn-accent" href="#download"><span class="mi" aria-hidden="true">desktop_windows</span>For Windows</a>
+        <a class="btn btn-ghost" href="#mac-linux"><span class="mi" aria-hidden="true">laptop_mac</span>Mac &amp; Linux (beta)</a>
         <a class="btn btn-ghost" href="#features"><span class="mi" aria-hidden="true">list</span>Features</a>
       </div>
       <ul class="pills">
@@ -170,6 +171,40 @@
   </div>
 </section>
 
+<section id="mac-linux" class="platform" aria-labelledby="ml-title">
+  <div class="wrap">
+    <div class="ph"><span class="mi" aria-hidden="true">laptop_mac</span><h2 id="ml-title">Mac and Linux</h2><span class="badge test">Beta</span></div>
+    <p class="sub">New and still being tested: SpeedyPad for macOS and Linux – with the same tabs that stay, find &amp; replace and highlighting. Feedback is welcome!</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start">
+      <div class="panel" style="margin:0">
+        <h3><span class="mi" aria-hidden="true">laptop_mac</span> macOS</h3>
+        <a class="btn btn-accent" href="/download/SpeedyPad-1.0.5.dmg" download><span class="mi" aria-hidden="true">download</span>SpeedyPad-1.0.5.dmg</a>
+        <ul class="facts">
+          <li><span>Version</span><span>1.0.5 (Beta)</span></li>
+          <li><span>System</span><span>macOS 11 or later, Apple Silicon and Intel</span></li>
+          <li><span>Shortcuts</span><span>with ⌘ (⌘S, ⌘F …)</span></li>
+          <li><span>Size</span><span>10.9 MB</span></li>
+        </ul>
+        <details class="hash"><summary>Checksum (SHA-256)</summary><p>Lets you check that the download is unchanged (Terminal: <code>shasum -a 256</code>).</p><code style="display:block;margin-top:6px">SpeedyPad-1.0.5.dmg:<br>cd4651e08775b828bde2c829afd546ff07f17626f11840c20d3fdd73214610b5</code></details>
+        <ol class="steps" style="margin-top:14px"><li>Download and open the DMG, drag SpeedyPad into “Applications” and start it from there.</li><li>To make it the default for text files: right-click a file → “Get Info” → “Open with” → SpeedyPad → “Change All”.</li></ol>
+      </div>
+      <div class="panel" style="margin:0">
+        <h3><span class="mi" aria-hidden="true">terminal</span> Linux</h3>
+        <a class="btn btn-accent" href="/download/speedypad_1.0.5_amd64.deb" download><span class="mi" aria-hidden="true">download</span>speedypad_1.0.5_amd64.deb</a>
+        <a class="btn btn-ghost" style="margin-top:8px" href="/download/SpeedyPad-1.0.5-x86_64.AppImage" download><span class="mi" aria-hidden="true">download</span>SpeedyPad-1.0.5-x86_64.AppImage</a>
+        <ul class="facts">
+          <li><span>Version</span><span>1.0.5 (Beta)</span></li>
+          <li><span>System</span><span>64-bit (x86_64), e.g. Ubuntu 22.04 or later</span></li>
+          
+          <li><span>Size</span><span>.deb 5.6 MB, AppImage 7.5 MB</span></li>
+        </ul>
+        <details class="hash"><summary>Checksum (SHA-256)</summary><p>Lets you check that the download is unchanged (Terminal: <code>sha256sum</code>).</p><code style="display:block;margin-top:6px">speedypad_1.0.5_amd64.deb:<br>fa6492fda010a18f926cf465b69908e59eef84d00ea3daa26a247f71a9663d23</code><code style="display:block;margin-top:6px">SpeedyPad-1.0.5-x86_64.AppImage:<br>bc2e5f803420c4e59597c7e6452598149ba53fdd48fd0869a9452b9bd2e95216</code></details>
+        <ol class="steps" style="margin-top:14px"><li>Ubuntu, Debian, Mint: download the .deb and install it with <code>sudo apt install ./speedypad_1.0.5_amd64.deb</code> – or make the AppImage executable and start it.</li><li>To make it the default for text files: menu → “Set as default editor”.</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sibling-band" aria-label="More Speedy apps">
   <div class="wrap siblings">
     <div class="sibling" style="--sib:#c62828">
@@ -177,7 +212,7 @@
       <div>
         <p class="kicker">Also named after Speedy</p>
         <h3>SpeedyPDF</h3>
-        <p>The fast, lean PDF editor: highlight, annotate, sort pages and merge PDFs. For Windows and Android.</p>
+        <p>The fast, lean PDF editor: highlight, annotate, sort pages and merge PDFs. For Windows, Mac, Linux and Android.</p>
       </div>
       <a class="btn btn-sib" href="https://speedypdf.sabineundmarc.ch/en/">Go to SpeedyPDF<span class="mi" aria-hidden="true">arrow_forward</span></a>
     </div>
@@ -186,7 +221,7 @@
       <div>
         <p class="kicker">Also named after Speedy</p>
         <h3>SpeedyCapture</h3>
-        <p>Screenshots with an editor: Print key, drag an area, draw arrows and text, blur anything confidential. For Windows.</p>
+        <p>Screenshots with an editor: Print key, drag an area, draw arrows and text, blur anything confidential. For Windows, Mac and Linux.</p>
       </div>
       <a class="btn btn-sib" href="https://speedycapture.sabineundmarc.ch/en/">Go to SpeedyCapture<span class="mi" aria-hidden="true">arrow_forward</span></a>
     </div>
