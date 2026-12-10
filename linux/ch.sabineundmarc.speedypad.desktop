@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=SpeedyPad
+GenericName=Text Editor
+GenericName[de]=Texteditor
+Comment=Fast, lean text editor with tabs
+Comment[de]=Schneller, schlanker Texteditor mit Tabs
+Exec=speedypad %F
+Icon=ch.sabineundmarc.speedypad
+Terminal=false
+StartupNotify=true
+StartupWMClass=ch.sabineundmarc.speedypad
+Categories=Utility;TextEditor;Development;
+Keywords=text;editor;notepad;log;csv;xml;json;
+Keywords[de]=Text;Editor;Notizen;Log;CSV;XML;JSON;
+MimeType=text/plain;text/x-log;text/csv;application/xml;text/xml;application/json;text/markdown;application/x-shellscript;text/x-python;text/x-ini;text/x-csrc;text/x-c++src;text/html;text/css;application/javascript;application/sql;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=New tab
+Name[de]=Neuer Tab
+Exec=speedypad

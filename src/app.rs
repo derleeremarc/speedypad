@@ -938,8 +938,14 @@ impl App {
         let tab = &self.tabs[self.active];
         let path = std::env::temp_dir().join(format!("SpeedyPad-{}", tab.name().replace(['\\', '/', ':'], "_")));
         let path = if path.extension().is_none() { path.with_extension("txt") } else { path };
-        let mut bytes = vec![0xEF, 0xBB, 0xBF];
-        bytes.extend_from_slice(tab.text.replace('\n', "\r\n").as_bytes());
+        // Windows-Editor: UTF-8 mit BOM und CRLF; CUPS: reines UTF-8
+        let bytes = if cfg!(windows) {
+            let mut b = vec![0xEF, 0xBB, 0xBF];
+            b.extend_from_slice(tab.text.replace('\n', "\r\n").as_bytes());
+            b
+        } else {
+            tab.text.as_bytes().to_vec()
+        };
         if std::fs::write(&path, bytes).is_ok() && winsys::print_file(&path) {
             self.set_status(t("Wird auf dem Standarddrucker gedruckt …", "Printing on the default printer …"), ctx);
         } else {
@@ -947,11 +953,11 @@ impl App {
         }
     }
 
-    /// Pfad des aktiven Tabs, falls es ein ausführbares Skript ist (.bat/.cmd/.ps1).
+    /// Pfad des aktiven Tabs, falls es ein ausführbares Skript ist (Windows .bat/.cmd/.ps1, sonst .sh/.py …).
     pub fn runnable(&self) -> Option<PathBuf> {
         let p = self.tabs[self.active].path.as_ref()?;
         let ext = p.extension()?.to_string_lossy().to_ascii_lowercase();
-        matches!(ext.as_str(), "bat" | "cmd" | "ps1").then(|| p.clone())
+        winsys::runnable_ext(&ext).then(|| p.clone())
     }
 
     /// Skript speichern und in einem eigenen Konsolenfenster ausführen (bleibt danach offen).

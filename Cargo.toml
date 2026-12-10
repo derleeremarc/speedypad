@@ -31,6 +31,16 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["wayland", "x11"] }
+
+# macOS: Dateien aus dem Finder öffnen, Systemsprache
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSLocale", "NSNotification", "NSOperation", "NSString", "NSURL", "objc2-core-services"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSResponder"] }
+
 [build-dependencies]
 winresource = "0.1"
 

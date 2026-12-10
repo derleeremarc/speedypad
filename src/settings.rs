@@ -1,4 +1,5 @@
-//! Einstellungen und Sitzung (offene Tabs) unter %APPDATA%\SpeedyPad.
+//! Einstellungen und Sitzung (offene Tabs) unter %APPDATA%\SpeedyPad
+//! (macOS: ~/Library/Application Support/SpeedyPad, Linux: ~/.config/speedypad).
 //!
 //! - `settings.json`: Sprache, Zeilenumbruch, Schriftgröße, zuletzt geöffnet …
 //! - `session.json`: offene Tabs mit Cursor-Position
@@ -72,8 +73,17 @@ pub struct Session {
 }
 
 pub fn dir() -> PathBuf {
-    let base = std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
-    base.join("SpeedyPad")
+    #[cfg(windows)]
+    return std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir()).join("SpeedyPad");
+    #[cfg(target_os = "macos")]
+    return home().join("Library/Application Support/SpeedyPad");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    return std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".config")).join("speedypad");
+}
+
+#[cfg(not(windows))]
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
 }
 
 pub fn backup_dir() -> PathBuf {

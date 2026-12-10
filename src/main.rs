@@ -12,6 +12,8 @@
 mod app;
 mod i18n;
 mod instance;
+#[cfg(target_os = "macos")]
+mod macos;
 mod settings;
 mod syntax;
 mod textfile;
@@ -36,6 +38,8 @@ fn main() -> eframe::Result {
         instance::listen();
     }
 
+    #[cfg(target_os = "macos")]
+    macos::install();
     #[cfg(windows)]
     unsafe {
         use windows::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
@@ -52,7 +56,7 @@ fn main() -> eframe::Result {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("SpeedyPad")
-        .with_app_id("SpeedyPad")
+        .with_app_id(if cfg!(target_os = "linux") { "ch.sabineundmarc.speedypad" } else { "SpeedyPad" })
         .with_inner_size([1100.0, 760.0])
         .with_min_inner_size([520.0, 360.0])
         .with_drag_and_drop(true);

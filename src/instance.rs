@@ -11,10 +11,27 @@ static INBOX: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static CTX: OnceLock<egui::Context> = OnceLock::new();
 
 fn info_file() -> Option<PathBuf> {
-    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
-    let dir = base.join("SpeedyPad");
+    // Windows: %LOCALAPPDATA%\SpeedyPad; macOS/Linux: Laufzeitordner (nur für diesen Benutzer)
+    #[cfg(windows)]
+    let dir = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?.join("SpeedyPad");
+    #[cfg(not(windows))]
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("TMPDIR").map(PathBuf::from))
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))?
+        .join(format!("speedypad-{}", user_id()));
     std::fs::create_dir_all(&dir).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+    }
     Some(dir.join("instance.txt"))
+}
+
+#[cfg(not(windows))]
+fn user_id() -> String {
+    std::env::var("USER").unwrap_or_default()
 }
 
 /// Dateien an eine laufende Instanz senden. `true` = erledigt, dieser Prozess kann enden.
@@ -68,20 +85,30 @@ pub fn listen() {
                 continue;
             }
             let _ = stream.write_all(b"OK");
-            {
-                let mut inbox = INBOX.lock().unwrap_or_else(|e| e.into_inner());
-                inbox.extend(lines.filter(|l| !l.trim().is_empty()).map(|l| PathBuf::from(l.trim())));
-                // Leere Liste = nur nach vorne holen; als Marker ein leerer Pfad
-                if inbox.is_empty() {
-                    inbox.push(PathBuf::new());
-                }
-            }
-            crate::winsys::bring_to_front();
-            if let Some(ctx) = CTX.get() {
-                ctx.request_repaint();
-            }
+            deliver(lines.filter(|l| !l.trim().is_empty()).map(|l| PathBuf::from(l.trim())).collect());
         }
     });
+}
+
+/// Dateien als Tabs öffnen und das Fenster nach vorne holen (auch für den Finder unter macOS).
+pub fn deliver(paths: Vec<PathBuf>) {
+    {
+        let mut inbox = INBOX.lock().unwrap_or_else(|e| e.into_inner());
+        inbox.extend(paths);
+        // Leere Liste = nur nach vorne holen; als Marker ein leerer Pfad
+        if inbox.is_empty() {
+            inbox.push(PathBuf::new());
+        }
+    }
+    crate::winsys::bring_to_front();
+    if let Some(ctx) = CTX.get() {
+        #[cfg(not(windows))]
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+        ctx.request_repaint();
+    }
 }
 
 pub fn set_context(ctx: &egui::Context) {

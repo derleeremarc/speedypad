@@ -1,6 +1,8 @@
-//! Windows-Integration: Standardprogramm, Explorer, Drucken, Fenster nach vorne holen.
+//! Systemintegration: Standardprogramm, Explorer/Finder, Drucken, Skripte ausführen, Fenster nach vorne holen.
 
+#[cfg(windows)]
 pub const PROG_ID: &str = "SpeedyPad.Text";
+#[cfg(windows)]
 pub const APP_REG_NAME: &str = "SpeedyPad";
 
 #[cfg(windows)]
@@ -39,6 +41,7 @@ mod imp {
         r.0 as isize > 32
     }
 
+    #[allow(dead_code)]
     pub fn shell_open(target: &str) {
         shell("open", target, None, SW_SHOWNORMAL);
     }
@@ -142,23 +145,194 @@ pub use imp::*;
 
 #[cfg(not(windows))]
 mod imp_other {
-    pub fn shell_open(_: &str) {}
-    pub fn open_default_settings() {}
-    pub fn is_default() -> bool {
-        false
+    use std::path::Path;
+    use std::process::Command;
+
+    /// Datei oder Adresse mit dem Standardprogramm öffnen
+    #[allow(dead_code)]
+    pub fn shell_open(target: &str) {
+        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        let _ = Command::new(opener).arg(target).spawn();
     }
-    pub fn show_in_folder(_: &std::path::Path) {}
-    pub fn print_file(_: &std::path::Path) -> bool {
-        false
+
+    /// Datei im Finder bzw. Dateimanager markieren
+    pub fn show_in_folder(p: &Path) {
+        #[cfg(target_os = "macos")]
+        {
+            let _ = Command::new("open").arg("-R").arg(p).spawn();
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            // Dateimanager-Schnittstelle (Nautilus, Dolphin, Nemo …), sonst nur den Ordner öffnen
+            let uri = format!("file://{}", super::uri_path(p));
+            let ok = Command::new("dbus-send")
+                .args([
+                    "--session",
+                    "--print-reply",
+                    "--dest=org.freedesktop.FileManager1",
+                    "/org/freedesktop/FileManager1",
+                    "org.freedesktop.FileManager1.ShowItems",
+                    &format!("array:string:{uri}"),
+                    "string:",
+                ])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false);
+            if !ok {
+                if let Some(dir) = p.parent() {
+                    let _ = Command::new("xdg-open").arg(dir).spawn();
+                }
+            }
+        }
     }
-    pub fn run_script(_: &std::path::Path) -> std::io::Result<()> {
-        Err(std::io::ErrorKind::Unsupported.into())
+
+    /// Drucken auf dem Standarddrucker über CUPS (`lp`, wie unter Windows ohne Dialog)
+    pub fn print_file(p: &Path) -> bool {
+        let title = p.file_name().map(|n| n.to_string_lossy().trim_start_matches("SpeedyPad-").to_string()).unwrap_or_default();
+        Command::new("lp").args(["-t", &title]).arg(p).output().map(|o| o.status.success()).unwrap_or(false)
     }
+
+    /// Skript in einem neuen Terminalfenster im Ordner der Datei starten; das Fenster bleibt offen.
+    pub fn run_script(p: &Path) -> std::io::Result<()> {
+        let dir = p.parent().unwrap_or(Path::new("."));
+        let interp = match p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).as_deref() {
+            Some("py") => "python3",
+            Some("zsh") => "zsh",
+            _ => "bash",
+        };
+        #[cfg(target_os = "macos")]
+        {
+            // Terminal führt .command-Dateien selbst aus – ohne Berechtigung „Automation“
+            use std::os::unix::fs::PermissionsExt;
+            let q = |s: &str| format!("'{}'", s.replace('\'', "'\\''"));
+            let launcher = std::env::temp_dir().join(format!("SpeedyPad-{}.command", std::process::id()));
+            let body = format!(
+                "#!/bin/bash\nrm -f {me}\ncd {dir} || exit 1\nclear\n{interp} {file}\necho\nexec \"${{SHELL:-/bin/zsh}}\" -l\n",
+                me = q(&launcher.display().to_string()),
+                dir = q(&dir.display().to_string()),
+                file = q(&p.display().to_string()),
+            );
+            std::fs::write(&launcher, body)?;
+            std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o700))?;
+            let st = Command::new("open").args(["-a", "Terminal"]).arg(&launcher).status()?;
+            if st.success() {
+                Ok(())
+            } else {
+                Err(std::io::Error::other("Terminal"))
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            // "$0" = Interpreter, "$1" = Skript; danach eine Shell, damit die Ausgabe lesbar bleibt
+            let script = "\"$0\" \"$1\"; echo; exec \"${SHELL:-bash}\"";
+            let attempts: [(&str, &[&str]); 6] = [
+                ("x-terminal-emulator", &["-e"]),
+                ("gnome-terminal", &["--"]),
+                ("konsole", &["-e"]),
+                ("xfce4-terminal", &["-x"]),
+                ("kgx", &["--"]),
+                ("xterm", &["-e"]),
+            ];
+            let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, "Kein Terminalprogramm gefunden");
+            for (term, pre) in attempts {
+                let r = Command::new(term).args(pre).args(["bash", "-c", script, interp]).arg(p).current_dir(dir).spawn();
+                match r {
+                    Ok(_) => return Ok(()),
+                    Err(e) => last = e,
+                }
+            }
+            Err(last)
+        }
+    }
+
+    /// Nach vorne holen übernimmt egui (instance::deliver)
     pub fn bring_to_front() {}
     pub fn allow_foreground(_: u32) {}
+
+    /// macOS: Standardprogramm wählt man im Finder („Informationen“ → „Öffnen mit“) – kein Hinweis nötig
+    #[cfg(target_os = "macos")]
+    pub fn is_default() -> bool {
+        true
+    }
+    #[cfg(target_os = "macos")]
+    pub fn open_default_settings() {}
+
+    /// Linux: Ist SpeedyPad Standardprogramm für Textdateien (`xdg-mime`)?
+    #[cfg(not(target_os = "macos"))]
+    pub fn is_default() -> bool {
+        Command::new("xdg-mime")
+            .args(["query", "default", "text/plain"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim() == super::DESKTOP_ID)
+            .unwrap_or(false)
+    }
+
+    /// Linux: SpeedyPad als Standard für Textdateien eintragen. Läuft es als AppImage, wird zuerst ein
+    /// Menüeintrag (.desktop-Datei und Symbol) im Benutzerprofil angelegt, der auf das AppImage zeigt.
+    #[cfg(not(target_os = "macos"))]
+    pub fn open_default_settings() {
+        if let Some(appimage) = std::env::var_os("APPIMAGE") {
+            if let Err(e) = install_appimage_entry(Path::new(&appimage)) {
+                eprintln!("Menüeintrag: {e}");
+            }
+        }
+        let mut args = vec!["default", super::DESKTOP_ID];
+        args.extend(super::MIME_TYPES);
+        let _ = Command::new("xdg-mime").args(args).status();
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn install_appimage_entry(appimage: &Path) -> std::io::Result<()> {
+        use std::path::PathBuf;
+        let data = std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+            .ok_or_else(|| std::io::Error::other("HOME fehlt"))?;
+        let apps = data.join("applications");
+        let icons = data.join("icons/hicolor/256x256/apps");
+        std::fs::create_dir_all(&apps)?;
+        std::fs::create_dir_all(&icons)?;
+        std::fs::write(icons.join("ch.sabineundmarc.speedypad.png"), include_bytes!("../assets/speedypad-256.png"))?;
+        let exec = appimage.display().to_string().replace('\\', "\\\\").replace('"', "\\\"").replace('%', "%%");
+        let entry = include_str!("../linux/ch.sabineundmarc.speedypad.desktop").replace("Exec=speedypad %F", &format!("Exec=\"{exec}\" %F"));
+        std::fs::write(apps.join(super::DESKTOP_ID), entry)?;
+        let _ = Command::new("update-desktop-database").arg(&apps).status();
+        Ok(())
+    }
 }
 #[cfg(not(windows))]
 pub use imp_other::*;
+
+/// Linux: Name der .desktop-Datei (muss zur App-ID des Fensters passen)
+#[cfg(all(unix, not(target_os = "macos")))]
+pub const DESKTOP_ID: &str = "ch.sabineundmarc.speedypad.desktop";
+
+/// Linux: Dateitypen, für die „Als Standard festlegen“ SpeedyPad einträgt
+#[cfg(all(unix, not(target_os = "macos")))]
+pub const MIME_TYPES: [&str; 8] = ["text/plain", "text/x-log", "text/csv", "application/xml", "text/xml", "application/json", "text/markdown", "application/x-shellscript"];
+
+/// Pfad für eine file://-Adresse (Sonderzeichen prozentkodiert)
+#[cfg(all(unix, not(target_os = "macos")))]
+fn uri_path(p: &std::path::Path) -> String {
+    let mut out = String::new();
+    for b in p.to_string_lossy().bytes() {
+        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Welche Dateien sich mit „Ausführen“ starten lassen
+pub fn runnable_ext(ext: &str) -> bool {
+    if cfg!(windows) {
+        matches!(ext, "bat" | "cmd" | "ps1")
+    } else {
+        matches!(ext, "sh" | "bash" | "zsh" | "command" | "py")
+    }
+}
 
 #[cfg(all(test, windows))]
 mod tests {

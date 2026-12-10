@@ -71,39 +71,49 @@ pub fn kind_color(k: Kind) -> Color32 {
 }
 
 // ---------------------------------------------------------------------------
-// Symbole (Segoe Fluent Icons / MDL2 Assets)
+// Symbole: Windows Segoe Fluent Icons / MDL2 Assets, macOS/Linux mitgelieferte Material Icons
 
-const IC_MENU: &str = "\u{E700}";
-const IC_NEW: &str = "\u{E8A5}";
-const IC_OPEN: &str = "\u{E8E5}";
-const IC_SAVE: &str = "\u{E74E}";
-const IC_SAVE_AS: &str = "\u{E792}";
-const IC_SAVE_ALL: &str = "\u{EA35}";
-const IC_PRINT: &str = "\u{E749}";
-const IC_UNDO: &str = "\u{E7A7}";
-const IC_REDO: &str = "\u{E7A6}";
-const IC_SEARCH: &str = "\u{E721}";
-const IC_REPLACE: &str = "\u{E8AB}";
-const IC_GOTO: &str = "\u{E8FD}";
-const IC_RUN: &str = "\u{E768}";
-const IC_WRAP: &str = "\u{E751}";
-const IC_CLOSE: &str = "\u{E711}";
-const IC_ADD: &str = "\u{E710}";
-const IC_PAGE: &str = "\u{E7C3}";
-const IC_UP: &str = "\u{E74A}";
-const IC_DOWN: &str = "\u{E74B}";
-const IC_LANG: &str = "\u{F2B7}";
-const IC_STAR: &str = "\u{E734}";
-const IC_CHECK: &str = "\u{E73E}";
-const IC_INFO: &str = "\u{E946}";
-const IC_FOLDER: &str = "\u{E838}";
-const IC_COPY: &str = "\u{E8C8}";
-const IC_RELOAD: &str = "\u{E72C}";
-const IC_WARN: &str = "\u{E7BA}";
-const IC_ZOOM_IN: &str = "\u{E8A3}";
-const IC_ZOOM_OUT: &str = "\u{E71F}";
-const IC_HISTORY: &str = "\u{E81C}";
-const IC_NUMBERS: &str = "\u{E9D5}";
+macro_rules! icon {
+    ($name:ident, $win:literal, $other:literal) => {
+        #[cfg(windows)]
+        const $name: &str = $win;
+        #[cfg(not(windows))]
+        const $name: &str = $other;
+    };
+}
+
+
+icon!(IC_MENU, "\u{E700}", "\u{E5D2}");
+icon!(IC_NEW, "\u{E8A5}", "\u{E89C}");
+icon!(IC_OPEN, "\u{E8E5}", "\u{E2C8}");
+icon!(IC_SAVE, "\u{E74E}", "\u{E161}");
+icon!(IC_SAVE_AS, "\u{E792}", "\u{EB60}");
+icon!(IC_SAVE_ALL, "\u{EA35}", "\u{E877}");
+icon!(IC_PRINT, "\u{E749}", "\u{E8AD}");
+icon!(IC_UNDO, "\u{E7A7}", "\u{E166}");
+icon!(IC_REDO, "\u{E7A6}", "\u{E15A}");
+icon!(IC_SEARCH, "\u{E721}", "\u{E8B6}");
+icon!(IC_REPLACE, "\u{E8AB}", "\u{E881}");
+icon!(IC_GOTO, "\u{E8FD}", "\u{E5C8}");
+icon!(IC_RUN, "\u{E768}", "\u{E037}");
+icon!(IC_WRAP, "\u{E751}", "\u{E25B}");
+icon!(IC_CLOSE, "\u{E711}", "\u{E5CD}");
+icon!(IC_ADD, "\u{E710}", "\u{E145}");
+icon!(IC_PAGE, "\u{E7C3}", "\u{E873}");
+icon!(IC_UP, "\u{E74A}", "\u{E316}");
+icon!(IC_DOWN, "\u{E74B}", "\u{E313}");
+icon!(IC_LANG, "\u{F2B7}", "\u{E894}");
+icon!(IC_STAR, "\u{E734}", "\u{E83A}");
+icon!(IC_CHECK, "\u{E73E}", "\u{E5CA}");
+icon!(IC_INFO, "\u{E946}", "\u{E88F}");
+icon!(IC_FOLDER, "\u{E838}", "\u{E2C7}");
+icon!(IC_COPY, "\u{E8C8}", "\u{E14D}");
+icon!(IC_RELOAD, "\u{E72C}", "\u{E5D5}");
+icon!(IC_WARN, "\u{E7BA}", "\u{E002}");
+icon!(IC_ZOOM_IN, "\u{E8A3}", "\u{E8FF}");
+icon!(IC_ZOOM_OUT, "\u{E71F}", "\u{E900}");
+icon!(IC_HISTORY, "\u{E81C}", "\u{E889}");
+icon!(IC_NUMBERS, "\u{E9D5}", "\u{E242}");
 
 fn icon_family() -> FontFamily {
     FontFamily::Name("icons".into())
@@ -127,7 +137,7 @@ pub fn il_c(icon: &str, text: &str, color: Color32) -> WidgetText {
     job.into()
 }
 
-fn icon_btn(ui: &mut Ui, icon: &str, tip: &str) -> egui::Response {
+fn icon_btn(ui: &mut Ui, icon: &str, tip: impl Into<WidgetText>) -> egui::Response {
     ui.add(Button::new(il(icon, "")).min_size(vec2(32.0, 30.0))).on_hover_text(tip)
 }
 
@@ -150,6 +160,41 @@ fn secondary(text: &str) -> Button<'static> {
     Button::new(RichText::new(text.to_string()).color(INK)).fill(Color32::WHITE).stroke(Stroke::new(1.0, LINE)).min_size(vec2(96.0, 30.0))
 }
 
+/// Text mit Tastenkürzeln in der Sprache und Schreibweise des Systems
+/// (macOS: ⌘ statt Strg, ⇧ statt Umschalt, ⌥ statt Alt).
+fn tk(de: &'static str, en: &'static str) -> String {
+    mac_keys(t(de, en))
+}
+
+#[cfg(target_os = "macos")]
+fn mac_keys(s: &str) -> String {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| regex::Regex::new(r"((?:Strg|Ctrl|Umschalt|Shift|Alt)\+)+").unwrap());
+    re.replace_all(s, |c: &regex::Captures| {
+        let m = &c[0];
+        let mut out = String::new();
+        // Reihenfolge wie im Mac-Menü: ⌥ ⇧ ⌘
+        if m.contains("Alt+") {
+            out.push('⌥');
+        }
+        if m.contains("Umschalt+") || m.contains("Shift+") {
+            out.push('⇧');
+        }
+        if m.contains("Strg+") || m.contains("Ctrl+") {
+            out.push('⌘');
+        }
+        out
+    })
+    .replace("Mausrad", " Mausrad")
+    .replace("wheel", " wheel")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_keys(s: &str) -> String {
+    s.to_string()
+}
+
 fn de() -> bool {
     i18n::get() == Lang::De
 }
@@ -159,47 +204,105 @@ fn de() -> bool {
 
 pub fn setup_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
-    let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
-    let fdir = PathBuf::from(windir).join("Fonts");
-    let read = |names: &[&str]| names.iter().find_map(|n| std::fs::read(fdir.join(n)).ok()).map(egui::FontData::from_owned);
+    let f = system_fonts();
 
-    // Oberfläche: Segoe UI Variable (Windows 11), sonst Segoe UI
-    if let Some(f) = read(&["SegUIVar.ttf", "segoeui.ttf"]) {
-        fonts.font_data.insert("ui".into(), Arc::new(f));
+    if let Some(ui) = f.ui {
+        fonts.font_data.insert("ui".into(), Arc::new(ui));
         fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "ui".into());
     }
     let prop: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    // Editor: Cascadia Mono (Windows 11), sonst Consolas
-    if let Some(f) = read(&["CascadiaMono.ttf", "consola.ttf"]) {
-        fonts.font_data.insert("mono".into(), Arc::new(f));
-        let mono = fonts.families.entry(FontFamily::Monospace).or_default();
-        mono.insert(0, "mono".into());
+    if let Some(mono) = f.mono {
+        fonts.font_data.insert("mono".into(), Arc::new(mono));
+        fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
     }
     let mut strong_fam = prop.clone();
-    if let Some(f) = read(&["segoeuib.ttf"]) {
-        fonts.font_data.insert("strong".into(), Arc::new(f));
+    if let Some(b) = f.bold {
+        fonts.font_data.insert("strong".into(), Arc::new(b));
         strong_fam.insert(0, "strong".into());
     }
     fonts.families.insert(strong(), strong_fam);
     let mut icons = prop.clone();
-    if let Some(f) = read(&["SegoeIcons.ttf", "segmdl2.ttf"]) {
-        fonts.font_data.insert("icons".into(), Arc::new(f));
+    if let Some(i) = f.icons {
+        fonts.font_data.insert("icons".into(), Arc::new(i));
         icons.insert(0, "icons".into());
     }
     fonts.families.insert(icon_family(), icons);
     // Zeichen, die in den Hauptschriften fehlen (Symbole, Asiatisch, Emoji)
-    for (key, names) in [
-        ("symbols", &["seguisym.ttf"][..]),
-        ("cjk", &["msyh.ttc", "YuGothR.ttc", "malgun.ttf"][..]),
-        ("emoji", &["seguiemj.ttf"][..]),
-    ] {
-        if let Some(f) = read(names) {
-            fonts.font_data.insert(key.into(), Arc::new(f));
-            fonts.families.entry(FontFamily::Proportional).or_default().push(key.into());
-            fonts.families.entry(FontFamily::Monospace).or_default().push(key.into());
-        }
+    for (i, extra) in f.extra.into_iter().enumerate() {
+        let key = format!("extra{i}");
+        fonts.font_data.insert(key.clone(), Arc::new(extra));
+        fonts.families.entry(FontFamily::Proportional).or_default().push(key.clone());
+        fonts.families.entry(FontFamily::Monospace).or_default().push(key);
     }
     ctx.set_fonts(fonts);
+}
+
+struct SysFonts {
+    ui: Option<egui::FontData>,
+    bold: Option<egui::FontData>,
+    mono: Option<egui::FontData>,
+    icons: Option<egui::FontData>,
+    extra: Vec<egui::FontData>,
+}
+
+#[cfg(not(windows))]
+fn read_first(paths: &[&str]) -> Option<egui::FontData> {
+    paths.iter().find_map(|p| std::fs::read(p).ok()).map(egui::FontData::from_owned)
+}
+
+/// Windows: Segoe UI (Variable), Cascadia Mono/Consolas, Segoe-Symbole
+#[cfg(windows)]
+fn system_fonts() -> SysFonts {
+    let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
+    let fdir = PathBuf::from(windir).join("Fonts");
+    let read = |names: &[&str]| names.iter().find_map(|n| std::fs::read(fdir.join(n)).ok()).map(egui::FontData::from_owned);
+    SysFonts {
+        ui: read(&["SegUIVar.ttf", "segoeui.ttf"]),
+        bold: read(&["segoeuib.ttf"]),
+        mono: read(&["CascadiaMono.ttf", "consola.ttf"]),
+        icons: read(&["SegoeIcons.ttf", "segmdl2.ttf"]),
+        extra: [&["seguisym.ttf"][..], &["msyh.ttc", "YuGothR.ttc", "malgun.ttf"][..], &["seguiemj.ttf"][..]].iter().filter_map(|n| read(n)).collect(),
+    }
+}
+
+/// macOS: San Francisco und SF Mono (sonst Menlo); Symbole: mitgelieferte Material Icons
+#[cfg(target_os = "macos")]
+fn system_fonts() -> SysFonts {
+    SysFonts {
+        ui: read_first(&["/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc"]),
+        bold: Some(egui::FontData::from_static(include_bytes!("../../assets/fonts/LiberationSans-Bold.ttf"))),
+        mono: read_first(&["/System/Library/Fonts/SFNSMono.ttf", "/System/Library/Fonts/Menlo.ttc"]),
+        icons: Some(egui::FontData::from_static(include_bytes!("../../assets/fonts/MaterialIcons-Regular.ttf"))),
+        extra: [
+            &["/System/Library/Fonts/Apple Symbols.ttf"][..],
+            &["/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc"][..],
+        ]
+        .iter()
+        .filter_map(|p| read_first(p))
+        .collect(),
+    }
+}
+
+/// Linux: Schriften des Systems (fontconfig), sonst Noto/DejaVu, sonst die mitgelieferte Liberation Sans
+#[cfg(all(unix, not(target_os = "macos")))]
+fn system_fonts() -> SysFonts {
+    let fc = |pattern: &str| -> Option<egui::FontData> {
+        let out = std::process::Command::new("fc-match").args(["-f", "%{file}", pattern]).output().ok()?;
+        let path = String::from_utf8_lossy(&out.stdout).into_owned();
+        (path.ends_with(".ttf") || path.ends_with(".otf")).then_some(())?;
+        std::fs::read(path).ok().map(egui::FontData::from_owned)
+    };
+    let ui = fc("sans-serif:style=Regular")
+        .or_else(|| read_first(&["/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf"]))
+        .unwrap_or_else(|| egui::FontData::from_static(include_bytes!("../../assets/fonts/LiberationSans-Regular.ttf")));
+    SysFonts {
+        ui: Some(ui),
+        bold: Some(egui::FontData::from_static(include_bytes!("../../assets/fonts/LiberationSans-Bold.ttf"))),
+        mono: fc("monospace:style=Regular")
+            .or_else(|| read_first(&["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/dejavu/DejaVuSansMono.ttf"])),
+        icons: Some(egui::FontData::from_static(include_bytes!("../../assets/fonts/MaterialIcons-Regular.ttf"))),
+        extra: [&["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf"][..]].iter().filter_map(|p| read_first(p)).collect(),
+    }
 }
 
 pub fn setup_style(ctx: &egui::Context) {
@@ -418,37 +521,37 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 self.cat_menu(ui);
                 ui.add_space(2.0);
-                if icon_btn(ui, IC_NEW, t("Neu (Strg+N)", "New (Ctrl+N)")).clicked() {
+                if icon_btn(ui, IC_NEW, tk("Neu (Strg+N)", "New (Ctrl+N)")).clicked() {
                     self.new_tab();
                 }
-                if icon_btn(ui, IC_OPEN, t("Öffnen (Strg+O) – mehrere möglich", "Open (Ctrl+O) – several at once")).clicked() {
+                if icon_btn(ui, IC_OPEN, tk("Öffnen (Strg+O) – mehrere möglich", "Open (Ctrl+O) – several at once")).clicked() {
                     self.dialog_open();
                 }
-                let tip = t("Speichern (Strg+S)\nSpeichern unter: Strg+Umschalt+S", "Save (Ctrl+S)\nSave as: Ctrl+Shift+S");
+                let tip = tk("Speichern (Strg+S)\nSpeichern unter: Strg+Umschalt+S", "Save (Ctrl+S)\nSave as: Ctrl+Shift+S");
                 if icon_btn(ui, IC_SAVE, tip).clicked() {
                     self.save(self.active, false);
                 }
                 let any_dirty = self.tabs.iter().filter(|t| t.dirty).count() > 1;
-                if ui.add_enabled_ui(any_dirty, |ui| icon_btn(ui, IC_SAVE_ALL, t("Alle speichern (Strg+Alt+S)", "Save all (Ctrl+Alt+S)"))).inner.clicked() {
+                if ui.add_enabled_ui(any_dirty, |ui| icon_btn(ui, IC_SAVE_ALL, tk("Alle speichern (Strg+Alt+S)", "Save all (Ctrl+Alt+S)"))).inner.clicked() {
                     self.save_all();
                 }
-                if icon_btn(ui, IC_PRINT, t("Drucken auf dem Standarddrucker (Strg+P)", "Print on the default printer (Ctrl+P)")).clicked() {
+                if icon_btn(ui, IC_PRINT, tk("Drucken auf dem Standarddrucker (Strg+P)", "Print on the default printer (Ctrl+P)")).clicked() {
                     self.print(&ctx);
                 }
                 vsep(ui);
                 let can_undo = self.can_undo(&ctx, false);
                 let can_redo = self.can_undo(&ctx, true);
-                if ui.add_enabled_ui(can_undo, |ui| icon_btn(ui, IC_UNDO, t("Rückgängig (Strg+Z)", "Undo (Ctrl+Z)"))).inner.clicked() {
+                if ui.add_enabled_ui(can_undo, |ui| icon_btn(ui, IC_UNDO, tk("Rückgängig (Strg+Z)", "Undo (Ctrl+Z)"))).inner.clicked() {
                     self.undo_redo(&ctx, false);
                 }
-                if ui.add_enabled_ui(can_redo, |ui| icon_btn(ui, IC_REDO, t("Wiederholen (Strg+Y)", "Redo (Ctrl+Y)"))).inner.clicked() {
+                if ui.add_enabled_ui(can_redo, |ui| icon_btn(ui, IC_REDO, tk("Wiederholen (Strg+Y)", "Redo (Ctrl+Y)"))).inner.clicked() {
                     self.undo_redo(&ctx, true);
                 }
                 vsep(ui);
                 let narrow = ui.available_width() < 380.0;
                 let on = self.find.open && !self.find.replace;
                 let b = Button::selectable(on, il(IC_SEARCH, if narrow { "" } else { t("Suchen", "Find") })).min_size(vec2(32.0, 30.0));
-                if ui.add(b).on_hover_text(t("Suchen (Strg+F), weitersuchen mit F3", "Find (Ctrl+F), find next with F3")).clicked() {
+                if ui.add(b).on_hover_text(tk("Suchen (Strg+F), weitersuchen mit F3", "Find (Ctrl+F), find next with F3")).clicked() {
                     if on {
                         self.find.open = false;
                     } else {
@@ -457,14 +560,14 @@ impl App {
                 }
                 let on = self.find.open && self.find.replace;
                 let b = Button::selectable(on, il(IC_REPLACE, if narrow { "" } else { t("Ersetzen", "Replace") })).min_size(vec2(32.0, 30.0));
-                if ui.add(b).on_hover_text(t("Ersetzen (Strg+H)", "Replace (Ctrl+H)")).clicked() {
+                if ui.add(b).on_hover_text(tk("Ersetzen (Strg+H)", "Replace (Ctrl+H)")).clicked() {
                     if on {
                         self.find.open = false;
                     } else {
                         self.open_find(true);
                     }
                 }
-                if icon_btn(ui, IC_GOTO, t("Gehe zu Zeile (Strg+G)", "Go to line (Ctrl+G)")).clicked() {
+                if icon_btn(ui, IC_GOTO, tk("Gehe zu Zeile (Strg+G)", "Go to line (Ctrl+G)")).clicked() {
                     self.goto = Some(String::new());
                 }
                 if self.runnable().is_some() {
@@ -564,7 +667,7 @@ impl App {
         ui.menu_button(il(IC_LANG, t("Sprache", "Language")), |ui| {
             let cur = self.s.lang;
             let mut pick = None;
-            if ui.radio(cur.is_none(), t("Wie Windows", "Same as Windows")).clicked() {
+            if ui.radio(cur.is_none(), if cfg!(windows) { t("Wie Windows", "Same as Windows") } else { t("Wie System", "Same as system") }).clicked() {
                 pick = Some(None);
             }
             if ui.radio(cur == Some(Lang::De), "Deutsch").clicked() {
@@ -584,11 +687,16 @@ impl App {
         } else {
             il(IC_STAR, t("Als Standard-Editor festlegen …", "Set as default editor …"))
         };
-        let tip = t(
-            "Öffnet die Windows-Einstellungen: dort SpeedyPad für .txt, .log, .csv, .xml usw. wählen",
-            "Opens Windows Settings: choose SpeedyPad there for .txt, .log, .csv, .xml etc.",
-        );
-        if ui.button(label).on_hover_text(tip).clicked() {
+        let tip = if cfg!(windows) {
+            t(
+                "Öffnet die Windows-Einstellungen: dort SpeedyPad für .txt, .log, .csv, .xml usw. wählen",
+                "Opens Windows Settings: choose SpeedyPad there for .txt, .log, .csv, .xml etc.",
+            )
+        } else {
+            t("Öffnet .txt, .log, .csv, .xml, .json usw. künftig mit SpeedyPad", "Opens .txt, .log, .csv, .xml, .json etc. with SpeedyPad from now on")
+        };
+        // macOS: Standardprogramm wählt man im Finder („Informationen“ → „Öffnen mit“)
+        if !cfg!(target_os = "macos") && ui.button(label).on_hover_text(tip).clicked() {
             ui.close();
             winsys::open_default_settings();
         }
@@ -641,7 +749,7 @@ impl App {
                                             ui.painter().circle_filled(r.center(), 3.5, ACCENT_DARK);
                                         }
                                         let x = Button::new(il_c(IC_CLOSE, "", fg)).frame(false).min_size(vec2(22.0, 22.0));
-                                        let xr = ui.add(x).on_hover_text(t("Tab schließen (Strg+W)", "Close tab (Ctrl+W)"));
+                                        let xr = ui.add(x).on_hover_text(tk("Tab schließen (Strg+W)", "Close tab (Ctrl+W)"));
                                         x_rect = xr.rect;
                                     });
                                 });
@@ -682,7 +790,13 @@ impl App {
                                     if ui.button(il(IC_COPY, t("Pfad kopieren", "Copy path"))).clicked() {
                                         menu_action = Some((i, "copy"));
                                     }
-                                    if ui.button(il(IC_FOLDER, t("Im Explorer zeigen", "Show in Explorer"))).clicked() {
+                                    if ui.button(il(IC_FOLDER, if cfg!(windows) {
+                                        t("Im Explorer zeigen", "Show in Explorer")
+                                    } else if cfg!(target_os = "macos") {
+                                        t("Im Finder zeigen", "Show in Finder")
+                                    } else {
+                                        t("Im Ordner zeigen", "Show in folder")
+                                    })).clicked() {
                                         menu_action = Some((i, "explorer"));
                                     }
                                     if ui.button(il(IC_RELOAD, t("Neu laden", "Reload"))).clicked() {
@@ -693,7 +807,7 @@ impl App {
                             let tip = path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| name.clone());
                             resp.on_hover_text(tip);
                         }
-                        if ui.add(Button::new(il(IC_ADD, "")).frame(false).min_size(vec2(28.0, 28.0))).on_hover_text(t("Neuer Tab (Strg+N)", "New tab (Ctrl+N)")).clicked() {
+                        if ui.add(Button::new(il(IC_ADD, "")).frame(false).min_size(vec2(28.0, 28.0))).on_hover_text(tk("Neuer Tab (Strg+N)", "New tab (Ctrl+N)")).clicked() {
                             new_tab = true;
                         }
                         // Doppelklick auf freie Fläche: neuer Tab
@@ -792,7 +906,7 @@ impl App {
                         self.find_next(!back, &ctx);
                         r.request_focus();
                     }
-                    if ui.add(Button::new(il(IC_UP, "")).min_size(vec2(28.0, 26.0))).on_hover_text(t("Vorheriger Treffer (Umschalt+F3)", "Previous match (Shift+F3)")).clicked() {
+                    if ui.add(Button::new(il(IC_UP, "")).min_size(vec2(28.0, 26.0))).on_hover_text(tk("Vorheriger Treffer (Umschalt+F3)", "Previous match (Shift+F3)")).clicked() {
                         self.find_next(false, &ctx);
                     }
                     if ui.add(Button::new(il(IC_DOWN, "")).min_size(vec2(28.0, 26.0))).on_hover_text(t("Nächster Treffer (F3 / Enter)", "Next match (F3 / Enter)")).clicked() {
@@ -901,17 +1015,17 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 // Zoom
-                if ui.add(Button::new(il(IC_ZOOM_IN, "")).frame(false).min_size(vec2(24.0, 22.0))).on_hover_text(t("Größer (Strg++)", "Larger (Ctrl++)")).clicked() {
+                if ui.add(Button::new(il(IC_ZOOM_IN, "")).frame(false).min_size(vec2(24.0, 22.0))).on_hover_text(tk("Größer (Strg++)", "Larger (Ctrl++)")).clicked() {
                     self.s.font_size = (self.s.font_size + 1.0).min(72.0);
                 }
                 let pct = (self.s.font_size / 14.0 * 100.0).round();
                 if ui.add(Button::new(RichText::new(format!("{pct} %")).size(12.0).color(MUTED)).frame(false).min_size(vec2(44.0, 22.0)))
-                    .on_hover_text(t("Schriftgröße – Klick setzt auf 100 % (Strg+0)", "Font size – click resets to 100% (Ctrl+0)"))
+                    .on_hover_text(tk("Schriftgröße – Klick setzt auf 100 % (Strg+0)", "Font size – click resets to 100% (Ctrl+0)"))
                     .clicked()
                 {
                     self.s.font_size = 14.0;
                 }
-                if ui.add(Button::new(il(IC_ZOOM_OUT, "")).frame(false).min_size(vec2(24.0, 22.0))).on_hover_text(t("Kleiner (Strg+-)", "Smaller (Ctrl+-)")).clicked() {
+                if ui.add(Button::new(il(IC_ZOOM_OUT, "")).frame(false).min_size(vec2(24.0, 22.0))).on_hover_text(tk("Kleiner (Strg+-)", "Smaller (Ctrl+-)")).clicked() {
                     self.s.font_size = (self.s.font_size - 1.0).max(6.0);
                 }
                 vsep(ui);
@@ -1335,6 +1449,7 @@ impl App {
                 egui::Grid::new("keys").num_columns(2).spacing(vec2(18.0, 5.0)).show(ui, |ui| {
                     for (k, d, e) in rows {
                         let k = if de() { k.to_string() } else { k.replace("Strg", "Ctrl").replace("Umschalt", "Shift").replace("Mausrad", "wheel") };
+                        let k = mac_keys(&k);
                         ui.label(RichText::new(k).color(INK).family(strong()).size(12.5));
                         ui.label(RichText::new(t(d, e)).color(MUTED).size(12.5));
                         ui.end_row();

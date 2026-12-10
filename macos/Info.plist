@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Vorlage für SpeedyPad.app – build-mac.sh ersetzt __VERSION__ -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>SpeedyPad</string>
+	<key>CFBundleDisplayName</key>
+	<string>SpeedyPad</string>
+	<key>CFBundleIdentifier</key>
+	<string>ch.sabineundmarc.speedypad</string>
+	<key>CFBundleVersion</key>
+	<string>__VERSION__</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleExecutable</key>
+	<string>SpeedyPad</string>
+	<key>CFBundleIconFile</key>
+	<string>SpeedyPad</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>de</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>de</string>
+		<string>en</string>
+	</array>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.developer-tools</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© SpeedyPad</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Text</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.text</string>
+				<string>public.utf8-plain-text</string>
+				<string>public.log</string>
+				<string>public.comma-separated-values-text</string>
+				<string>public.xml</string>
+				<string>public.json</string>
+				<string>public.source-code</string>
+				<string>public.script</string>
+				<string>public.shell-script</string>
+				<string>public.python-script</string>
+				<string>net.daringfireball.markdown</string>
+				<string>public.html</string>
+				<string>public.css</string>
+				<string>com.netscape.javascript-source</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
